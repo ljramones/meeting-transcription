@@ -6,6 +6,7 @@ click>=8.0.0
 rich>=13.0.0
 pydantic>=2.0.0
 python-dateutil>=2.8.0
+pyyaml>=6.0.0
 
 # Development dependencies (optional - install with pip install -e .[dev])
 # pytest>=7.0.0

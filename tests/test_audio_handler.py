@@ -4,8 +4,7 @@ Tests for the audio handler module
 
 import pytest
 import numpy as np
-import time
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import Mock, patch
 from meeting_transcriber.audio_handler import AudioHandler
 from meeting_transcriber.config import AudioConfig
 
@@ -21,7 +20,7 @@ class TestAudioHandler:
             chunk_duration=2.0,
             noise_threshold=0.01,
             overlap_ratio=0.25,
-            block_size=1024
+            block_size=1024,
         )
         self.audio_handler = AudioHandler(self.config)
 
@@ -117,14 +116,26 @@ class TestAudioHandler:
         expected_remaining = len(test_data) - needed_samples + overlap_samples
         assert len(self.audio_handler.audio_buffer) == expected_remaining
 
-    @patch('sounddevice.query_devices')
+    @patch("sounddevice.query_devices")
     def test_get_available_devices(self, mock_query_devices):
         """Test getting available audio devices"""
         # Mock device data
         mock_devices = [
-            {'name': 'Built-in Microphone', 'max_input_channels': 1, 'default_samplerate': 44100},
-            {'name': 'External Mic', 'max_input_channels': 2, 'default_samplerate': 48000},
-            {'name': 'Output Only', 'max_input_channels': 0, 'default_samplerate': 44100},  # Should be filtered out
+            {
+                "name": "Built-in Microphone",
+                "max_input_channels": 1,
+                "default_samplerate": 44100,
+            },
+            {
+                "name": "External Mic",
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+            {
+                "name": "Output Only",
+                "max_input_channels": 0,
+                "default_samplerate": 44100,
+            },  # Should be filtered out
         ]
         mock_query_devices.return_value = mock_devices
 
@@ -132,17 +143,17 @@ class TestAudioHandler:
 
         # Should only return input devices (first two)
         assert len(devices) == 2
-        assert devices[0]['name'] == 'Built-in Microphone'
-        assert devices[1]['name'] == 'External Mic'
+        assert devices[0]["name"] == "Built-in Microphone"
+        assert devices[1]["name"] == "External Mic"
 
         # Check device info structure
         for device in devices:
-            assert 'index' in device
-            assert 'name' in device
-            assert 'channels' in device
-            assert 'sample_rate' in device
+            assert "index" in device
+            assert "name" in device
+            assert "channels" in device
+            assert "sample_rate" in device
 
-    @patch('sounddevice.InputStream')
+    @patch("sounddevice.InputStream")
     def test_start_recording_success(self, mock_input_stream):
         """Test successful recording start"""
         mock_stream = Mock()
@@ -157,14 +168,14 @@ class TestAudioHandler:
         # Verify stream was configured correctly
         mock_input_stream.assert_called_once()
         call_kwargs = mock_input_stream.call_args[1]
-        assert call_kwargs['samplerate'] == self.config.sample_rate
-        assert call_kwargs['channels'] == self.config.channels
-        assert call_kwargs['blocksize'] == self.config.block_size
+        assert call_kwargs["samplerate"] == self.config.sample_rate
+        assert call_kwargs["channels"] == self.config.channels
+        assert call_kwargs["blocksize"] == self.config.block_size
 
         # Verify stream was started
         mock_stream.start.assert_called_once()
 
-    @patch('sounddevice.InputStream')
+    @patch("sounddevice.InputStream")
     def test_start_recording_failure(self, mock_input_stream):
         """Test recording start failure"""
         mock_input_stream.side_effect = Exception("Audio device not available")
@@ -225,8 +236,6 @@ class TestAudioHandler:
         frames = 1024
         mock_indata = np.random.random((frames, 1)).astype(np.float32)
         mock_status = sd.CallbackFlags()
-
-        initial_dropped = self.audio_handler.dropped_frames
 
         # Call with status
         self.audio_handler._audio_callback(mock_indata, frames, None, mock_status)
@@ -289,7 +298,7 @@ class TestAudioConfig:
             chunk_duration=3.0,
             noise_threshold=0.05,
             overlap_ratio=0.5,
-            block_size=512
+            block_size=512,
         )
 
         assert config.sample_rate == 48000

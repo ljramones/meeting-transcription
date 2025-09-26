@@ -6,7 +6,7 @@
 # ---- Config (override on the command line) -------------------------------
 MODEL            ?= medium          # tiny|base|small|medium|large
 DEVICE           ?= 0               # audio device index
-OUTPUT_DIR       ?= ~/Documents/Transcripts
+OUTPUT_DIR       ?= ./transcripts
 WHISPER_DEVICE   ?= cpu             # cpu|cuda|mps
 LANGUAGE         ?= en              # language code
 CHUNK_DURATION   ?= 5.0             # seconds
@@ -222,14 +222,18 @@ git-setup:
 
 # ---- Testing --------------------------------------------------------------
 test:
-> PYTHONPATH=./src:$$PYTHONPATH $(PYTEST) -v $(TESTS_DIR) $(PYTEST_OPTS)
+> PYTHONPATH=./src:$PYTHONPATH $(PYTEST) -v $(TESTS_DIR) $(PYTEST_OPTS)
 
 test-one:
-> : $${TEST_FILE:?Usage: gmake test-one TEST_FILE=tests/file.py::test_name}; \
-> PYTHONPATH=./src:$$PYTHONPATH $(PYTEST) -v "$$TEST_FILE" $(PYTEST_OPTS)
+> : ${TEST_FILE:?Usage: gmake test-one TEST_FILE=tests/file.py::test_name}; \
+> PYTHONPATH=./src:$PYTHONPATH $(PYTEST) -v "$TEST_FILE" $(PYTEST_OPTS)
 
 test-cov:
-> PYTHONPATH=./src:$$PYTHONPATH $(PYTEST) --cov=src/meeting_transcriber --cov-report=term-missing --cov-report=html $(TESTS_DIR) $(PYTEST_OPTS)
+> @if ! command -v pytest-cov >/dev/null 2>&1; then \
+>   echo "❌ pytest-cov not found. Install with: pip install pytest-cov"; \
+>   exit 1; \
+> fi
+> PYTHONPATH=./src:$PYTHONPATH $(PYTEST) --cov=src/meeting_transcriber --cov-report=term-missing --cov-report=html $(TESTS_DIR) $(PYTEST_OPTS)
 
 # ---- Code quality --------------------------------------------------------
 lint:
@@ -253,7 +257,25 @@ build:
 upload: build
 > $(PY) -m twine upload dist/*
 
-# ---- Utilities -----------------------------------------------------------
+# ---- Web interface -------------------------------------------------------
+web-install:
+> pip install fastapi uvicorn
+
+web:
+> @if ! python -c "import fastapi, uvicorn" 2>/dev/null; then \
+>   echo "❌ FastAPI not installed. Run 'gmake web-install' first."; \
+>   exit 1; \
+> fi
+> @echo "🌐 Starting web interface at http://localhost:8000"
+> uvicorn meeting_transcriber.web_interface:app --reload --host 0.0.0.0 --port 8000
+
+web-dev:
+> @if ! python -c "import fastapi, uvicorn" 2>/dev/null; then \
+>   echo "❌ FastAPI not installed. Run 'gmake web-install' first."; \
+>   exit 1; \
+> fi
+> @echo "🌐 Starting web interface in development mode at http://localhost:8000"
+> PYTHONPATH=./src uvicorn meeting_transcriber.web_interface:app --reload --host 0.0.0.0 --port 8000
 open:
 > $(PY) -c "import webbrowser, pathlib; webbrowser.open(pathlib.Path('$(OUTPUT_DIR)').expanduser().resolve().as_uri())"
 

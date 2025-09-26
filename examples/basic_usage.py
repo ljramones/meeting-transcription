@@ -13,7 +13,12 @@ from rich.console import Console
 
 # Import the meeting transcriber components
 from meeting_transcriber import RealTimeTranscriber, AudioHandler
-from meeting_transcriber.config import AppConfig, AudioConfig, WhisperConfig, OutputConfig
+from meeting_transcriber.config import (
+    AppConfig,
+    AudioConfig,
+    WhisperConfig,
+    OutputConfig,
+)
 
 console = Console()
 
@@ -73,13 +78,13 @@ def example_2_custom_configuration():
         channels=1,
         chunk_duration=3.0,  # Process every 3 seconds
         noise_threshold=0.02,  # Less sensitive to background noise
-        block_size=512
+        block_size=512,
     )
 
     whisper_config = WhisperConfig(
         model_size="small",  # Faster processing
         language="en",
-        min_text_length=5  # Ignore very short phrases
+        min_text_length=5,  # Ignore very short phrases
     )
 
     output_config = OutputConfig(
@@ -87,14 +92,14 @@ def example_2_custom_configuration():
         save_json=True,
         save_txt=True,
         auto_save=False,
-        filename_format="custom_{timestamp}"
+        filename_format="custom_{timestamp}",
     )
 
     # Initialize with custom config
     audio_handler = AudioHandler(audio_config)
     transcriber = RealTimeTranscriber(whisper_config, output_config)
 
-    console.print(f"\n[cyan]Using custom configuration:[/cyan]")
+    console.print("\n[cyan]Using custom configuration:[/cyan]")
     console.print(f"  Model: {whisper_config.model_size}")
     console.print(f"  Chunk duration: {audio_config.chunk_duration}s")
     console.print(f"  Output directory: {output_config.output_dir}")
@@ -128,15 +133,11 @@ def example_3_programmatic_control():
     console.print("[bold blue]Example 3: Programmatic Control[/bold blue]")
 
     # Statistics tracking
-    stats = {
-        "chunks_processed": 0,
-        "total_text_length": 0,
-        "start_time": time.time()
-    }
+    stats = {"chunks_processed": 0, "total_text_length": 0, "start_time": time.time()}
 
     def audio_callback(audio_data):
         """Custom callback for audio processing"""
-        audio_level = float(np.sqrt(np.mean(audio_data ** 2)))
+        audio_level = float(np.sqrt(np.mean(audio_data**2)))
         if audio_level > 0.01:
             console.print(f"[dim]Audio detected: level {audio_level:.3f}[/dim]")
 
@@ -179,9 +180,11 @@ def example_3_programmatic_control():
                     # Print stats every 10 seconds
                     if int(time.time() - start_time) % 10 == 0:
                         elapsed = time.time() - stats["start_time"]
-                        console.print(f"[blue]Stats: {stats['chunks_processed']} chunks, "
-                                      f"{stats['total_text_length']} chars, "
-                                      f"{elapsed:.1f}s elapsed[/blue]")
+                        console.print(
+                            f"[blue]Stats: {stats['chunks_processed']} chunks, "
+                            f"{stats['total_text_length']} chars, "
+                            f"{elapsed:.1f}s elapsed[/blue]"
+                        )
 
             if not shutdown_requested:
                 console.print("\n[yellow]30 seconds completed, stopping...[/yellow]")
@@ -191,14 +194,16 @@ def example_3_programmatic_control():
         transcriber.stop_processing()
 
         # Final statistics
-        console.print(f"\n[cyan]Final Statistics:[/cyan]")
+        console.print("\n[cyan]Final Statistics:[/cyan]")
         console.print(f"  Chunks processed: {stats['chunks_processed']}")
         console.print(f"  Total text length: {stats['total_text_length']} characters")
         console.print(f"  Total time: {time.time() - stats['start_time']:.1f} seconds")
 
         if transcriber.session_transcript:
             saved_files = transcriber.save_transcript("example_3_programmatic")
-            console.print(f"[green]Saved programmatic transcript: {saved_files}[/green]")
+            console.print(
+                f"[green]Saved programmatic transcript: {saved_files}[/green]"
+            )
 
 
 def example_4_batch_processing():
@@ -226,7 +231,9 @@ def example_4_batch_processing():
                 transcriber.start_processing(audio_handler)
 
                 console.print(f"[green]Recording {session_name}...[/green]")
-                console.print("[dim]Speak for a few seconds, then wait for next session...[/dim]")
+                console.print(
+                    "[dim]Speak for a few seconds, then wait for next session...[/dim]"
+                )
 
                 # Record for 10 seconds per session
                 time.sleep(10)
@@ -266,10 +273,18 @@ def example_5_transcript_analysis():
 
     sample_entries = [
         TranscriptEntry("Welcome to today's project meeting", time.time(), 0.1),
-        TranscriptEntry("Let's discuss the quarterly budget and expenses", time.time() + 5, 0.2),
-        TranscriptEntry("The budget looks good for this quarter", time.time() + 10, 0.15),
-        TranscriptEntry("We need to plan the next project phase", time.time() + 15, 0.18),
-        TranscriptEntry("Action items include budget review and planning", time.time() + 20, 0.12),
+        TranscriptEntry(
+            "Let's discuss the quarterly budget and expenses", time.time() + 5, 0.2
+        ),
+        TranscriptEntry(
+            "The budget looks good for this quarter", time.time() + 10, 0.15
+        ),
+        TranscriptEntry(
+            "We need to plan the next project phase", time.time() + 15, 0.18
+        ),
+        TranscriptEntry(
+            "Action items include budget review and planning", time.time() + 20, 0.12
+        ),
     ]
 
     transcriber.session_transcript = sample_entries

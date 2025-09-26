@@ -5,13 +5,16 @@ Real-time meeting transcription service optimized for M4 Max MacBook with local 
 ## Features
 
 - 🎤 **Real-time transcription** using OpenAI Whisper
-- 💻 **Local processing only** - no internet required
+- 🌐 **Web interface** with live streaming and browser-based controls
+- 💻 **Local processing only** - no internet required after setup
 - 🚀 **Optimized for M4 Max** MacBook performance
 - 📱 **Rich CLI interface** with live feedback
 - 💾 **Multiple export formats** (TXT, JSON, SRT, VTT, CSV)
-- 🔧 **Configurable settings** for audio and processing
+- 🔧 **YAML configuration** with environment variable overrides
 - 📊 **Session statistics** and performance metrics
 - 🎯 **Smart noise detection** to filter meaningful audio
+- ⚡ **Makefile automation** for all development tasks
+- 🧪 **Comprehensive test suite** (35 tests)
 
 ## Installation
 
@@ -47,68 +50,110 @@ pip install meeting-transcriber
 
 ## Quick Start
 
+### CLI Interface
+
 1. **Test your setup:**
    ```bash
    meeting-transcriber test
+   # Or using make
+   gmake test-setup
    ```
 
 2. **List available audio devices:**
    ```bash
    meeting-transcriber devices
+   # Or using make
+   gmake devices
    ```
 
 3. **Start transcribing:**
    ```bash
    meeting-transcriber transcribe
+   # Or using make
+   gmake run
    ```
 
-4. **Start with specific model:**
+### Web Interface
+
+1. **Install web dependencies:**
    ```bash
-   meeting-transcriber transcribe --model medium
+   gmake web-install
    ```
+
+2. **Start web server:**
+   ```bash
+   gmake web-dev
+   ```
+
+3. **Open browser:** http://localhost:8000
+
+4. **Use the interface:**
+   - Click "Connect" to establish connection
+   - Select model and audio device
+   - Click "Start Recording" for real-time transcription
+   - Click "Save Transcript" when finished
 
 ## Usage
 
-### Basic Transcription
+### CLI Commands
 
 ```bash
-# Start with default settings (medium model)
+# Basic transcription
 meeting-transcriber transcribe
 
-# Use a specific Whisper model
-meeting-transcriber transcribe --model large
-
-# Specify audio device
-meeting-transcriber transcribe --device 1
+# With specific model and device
+meeting-transcriber transcribe --model large --device 1
 
 # Custom output directory
-meeting-transcriber transcribe --output-dir ~/Documents/MyTranscripts
+meeting-transcriber transcribe --output-dir ~/MyTranscripts
+
+# Using Makefile (recommended)
+gmake run MODEL=medium DEVICE=1 OUTPUT_DIR=~/MyTranscripts
 ```
 
-### Configuration
+### Makefile Targets
 
-View current configuration:
 ```bash
-meeting-transcriber config-info
+gmake help           # Show all available targets
+gmake run            # Start transcription
+gmake web-dev        # Start web interface
+gmake test           # Run test suite
+gmake lint           # Check code quality
+gmake build          # Build package
 ```
 
 ### Available Whisper Models
 
 | Model  | Size | Memory | Speed | Accuracy | Best For |
 |--------|------|---------|-------|----------|----------|
-| tiny   | 39MB | 500MB  | Fastest | Lowest | Quick testing |
-| base   | 74MB | 700MB  | Fast | Low | Resource-constrained |
-| small  | 244MB | 1GB   | Medium | Medium | Balanced usage |
-| medium | 769MB | 2GB   | Medium-slow | Good | **Recommended for M4 Max** |
-| large  | 1.5GB | 4GB   | Slow | Best | Maximum accuracy |
+| tiny   | 39MB | 500MB  | ⚡⚡⚡⚡⚡ | ⭐ | Quick testing |
+| base   | 74MB | 700MB  | ⚡⚡⚡⚡ | ⭐⭐ | Resource-constrained |
+| small  | 244MB | 1GB   | ⚡⚡⚡ | ⭐⭐⭐ | Balanced usage |
+| medium | 769MB | 2GB   | ⚡⚡ | ⭐⭐⭐⭐ | **Recommended for M4 Max** |
+| large  | 1.5GB | 4GB   | ⚡ | ⭐⭐⭐⭐⭐ | Maximum accuracy |
 
 ## Configuration
 
-The application uses a configuration system that can be customized via:
+### YAML Configuration
 
-1. **Environment variables**
-2. **Configuration files** (coming soon)
-3. **Command line options**
+Create `configs/default.yaml`:
+
+```yaml
+whisper:
+  model_size: medium
+  language: en
+  device: cpu
+
+audio:
+  sample_rate: 16000
+  chunk_duration: 5.0
+  noise_threshold: 0.01
+
+output:
+  output_dir: ./transcripts
+  save_json: true
+  save_txt: true
+```
 
 ### Environment Variables
 
@@ -119,75 +164,54 @@ export OUTPUT_DIR=~/Documents/Transcripts
 export DEBUG=true
 ```
 
-### Audio Settings
+### Command Line Options
 
-- **Sample Rate**: 16kHz (optimal for Whisper)
-- **Channels**: Mono (1 channel)
-- **Chunk Duration**: 5 seconds (configurable)
-- **Noise Threshold**: Automatic filtering of silence
+```bash
+# View current configuration
+meeting-transcriber config-info
+gmake config-info
+
+# Use custom config file
+meeting-transcriber --config-file configs/custom.yaml transcribe
+```
 
 ## Output Formats
 
-The transcriber can save transcripts in multiple formats:
+The transcriber saves transcripts in multiple formats:
 
 - **TXT**: Plain text with timestamps
 - **JSON**: Structured data with metadata
-- **SRT**: Subtitle format
+- **SRT**: Subtitle format for video
 - **VTT**: WebVTT subtitle format  
 - **CSV**: Spreadsheet-compatible format
 
-## Performance Tips
+Export additional formats:
+```python
+from meeting_transcriber.utils import export_transcript, load_transcript_file
+
+# Load and export to SRT
+data = load_transcript_file("transcript.json")
+export_transcript(data, "transcript.srt", "srt")
+```
+
+## Performance
 
 ### For M4 Max MacBook
 
-1. **Use medium or large models** - your M4 Max can handle them
-2. **Keep chunk duration at 5 seconds** for responsive real-time feel
+1. **Use medium or large models** - your hardware can handle them
+2. **Close unnecessary applications** during long sessions
 3. **Use external microphone** for better audio quality
-4. **Close unnecessary applications** during long sessions
+4. **Monitor performance** with `gmake perf-test`
 
 ### Memory Usage
 
-| Model | Typical Memory Usage |
-|-------|---------------------|
+| Model | Typical RAM Usage |
+|-------|-------------------|
 | tiny  | ~500MB |
 | base  | ~700MB |
 | small | ~1GB |
 | medium | ~2GB |
 | large | ~4GB |
-
-## Troubleshooting
-
-### Audio Issues
-
-```bash
-# Check available devices
-meeting-transcriber devices
-
-# Test your setup
-meeting-transcriber test
-
-# Grant microphone permissions in System Preferences
-```
-
-### Performance Issues
-
-1. Try a smaller model: `--model small`
-2. Check memory usage
-3. Restart the application
-4. Close other applications
-
-### Common Errors
-
-**"No audio input devices found"**
-- Check microphone permissions in System Preferences > Security & Privacy > Microphone
-
-**"Model loading failed"**
-- Ensure you have sufficient memory
-- Try a smaller model size
-
-**"Audio callback errors"**
-- Try a different audio device
-- Check audio device isn't being used by another application
 
 ## Development
 
@@ -197,26 +221,106 @@ meeting-transcriber test
 meeting-transcriber/
 ├── src/meeting_transcriber/
 │   ├── main.py          # CLI interface
+│   ├── web_interface.py # Web interface with FastAPI
 │   ├── transcriber.py   # Core transcription logic
 │   ├── audio_handler.py # Audio capture and processing
-│   ├── config.py        # Configuration management
+│   ├── config.py        # Configuration with YAML support
 │   └── utils.py         # Utility functions
-├── tests/               # Unit tests
+├── tests/               # Comprehensive test suite (35 tests)
 ├── docs/               # Documentation
-└── examples/           # Usage examples
+├── examples/           # Usage examples
+├── configs/            # YAML configuration files
+└── Makefile           # Development automation
+```
+
+### Development Workflow
+
+```bash
+# Setup development environment
+gmake install-dev
+
+# Run tests
+gmake test
+
+# Check code quality
+gmake lint
+
+# Format code
+gmake fmt
+
+# Build package
+gmake build
 ```
 
 ### Running Tests
 
 ```bash
-pytest tests/
+# Run all tests
+gmake test
+
+# Run with coverage
+gmake test-cov
+
+# Run specific test
+gmake test-one TEST_FILE=tests/test_audio_handler.py::test_init
 ```
 
-### Code Formatting
+## Troubleshooting
+
+### Quick Diagnostics
 
 ```bash
-black src/
-flake8 src/
+# Test complete setup
+gmake test-setup
+
+# Check dependencies
+gmake debug-deps
+
+# Check audio configuration
+gmake debug-audio
+
+# Run with debug output
+gmake run DEBUG=1
+```
+
+### Common Issues
+
+**"No audio input devices found"**
+- Check microphone permissions in System Preferences > Security & Privacy > Microphone
+- Run `gmake debug-audio` to diagnose
+
+**"Model loading failed"**
+- Ensure sufficient memory for chosen model
+- Try smaller model: `gmake run MODEL=small`
+
+**Web interface connection issues**
+- Ensure port 8000 is available
+- Check firewall settings
+- Try `gmake web-dev` instead of `gmake web`
+
+## Integration Examples
+
+### Zoom/Teams Integration
+```bash
+# Use with virtual audio routing
+gmake run DEVICE=2  # BlackHole or similar virtual device
+```
+
+### Batch Processing
+```bash
+# Process multiple files
+for file in *.wav; do
+    filename=$(basename "$file" .wav)
+    gmake transcribe AUDIO_FILE="$file" FILENAME="$filename"
+done
+```
+
+### API Usage
+```python
+from meeting_transcriber import RealTimeTranscriber, AudioHandler
+from meeting_transcriber.config import AppConfig
+
+# See examples/basic_usage.py for complete examples
 ```
 
 ## Contributing
@@ -224,8 +328,9 @@ flake8 src/
 1. Fork the repository
 2. Create a feature branch
 3. Make your changes
-4. Add tests
-5. Submit a pull request
+4. Add tests: `gmake test`
+5. Check code quality: `gmake lint`
+6. Submit a pull request
 
 ## License
 
@@ -236,12 +341,16 @@ MIT License - see LICENSE file for details.
 - OpenAI Whisper for the excellent speech recognition model
 - SoundDevice library for reliable audio handling
 - Rich library for beautiful terminal output
+- FastAPI for the web interface framework
 
 ## Changelog
 
 ### v1.0.0
-- Initial release
-- Real-time transcription with Whisper
-- Multiple export formats
-- Rich CLI interface
+- Initial release with CLI and web interfaces
+- Real-time transcription with OpenAI Whisper
+- Multiple export formats (TXT, JSON, SRT, VTT, CSV)
+- YAML configuration system
+- Comprehensive test suite (35 tests)
+- Makefile automation
 - M4 Max optimization
+- Professional project structure

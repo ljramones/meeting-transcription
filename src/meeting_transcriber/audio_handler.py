@@ -5,7 +5,6 @@ Audio handling module for real-time audio capture and processing
 import sounddevice as sd
 import numpy as np
 import threading
-import queue
 from typing import Callable, Optional, List, Dict, Any
 from rich.console import Console
 from .config import AudioConfig
@@ -38,13 +37,15 @@ class AudioHandler:
         input_devices = []
 
         for i, device in enumerate(devices):
-            if device['max_input_channels'] > 0:
-                input_devices.append({
-                    'index': i,
-                    'name': device['name'],
-                    'channels': device['max_input_channels'],
-                    'sample_rate': device['default_samplerate']
-                })
+            if device["max_input_channels"] > 0:
+                input_devices.append(
+                    {
+                        "index": i,
+                        "name": device["name"],
+                        "channels": device["max_input_channels"],
+                        "sample_rate": device["default_samplerate"],
+                    }
+                )
 
         return input_devices
 
@@ -58,11 +59,14 @@ class AudioHandler:
 
         console.print("\n[bold blue]🎧 Available audio input devices:[/bold blue]")
         for device in devices:
-            console.print(f"  [cyan]{device['index']}[/cyan]: {device['name']} "
-                          f"({device['channels']} ch, {device['sample_rate']:.0f} Hz)")
+            console.print(
+                f"  [cyan]{device['index']}[/cyan]: {device['name']} "
+                f"({device['channels']} ch, {device['sample_rate']:.0f} Hz)"
+            )
 
-    def _audio_callback(self, indata: np.ndarray, frames: int,
-                        time_info: Any, status: sd.CallbackFlags) -> None:
+    def _audio_callback(
+        self, indata: np.ndarray, frames: int, time_info: Any, status: sd.CallbackFlags
+    ) -> None:
         """Callback function for audio stream"""
         if status:
             console.print(f"[yellow]Audio status: {status}[/yellow]")
@@ -96,7 +100,7 @@ class AudioHandler:
                 channels=self.config.channels,
                 dtype=np.float32,
                 blocksize=self.config.block_size,
-                device=device_index
+                device=device_index,
             )
 
             self.stream.start()
@@ -136,11 +140,13 @@ class AudioHandler:
         # Print statistics
         if self.total_samples > 0:
             duration = self.total_samples / self.config.sample_rate
-            console.print(f"[blue]📊 Recording statistics:[/blue]")
+            console.print("[blue]📊 Recording statistics:[/blue]")
             console.print(f"  Duration: {duration:.1f} seconds")
             console.print(f"  Total samples: {self.total_samples:,}")
             if self.dropped_frames > 0:
-                console.print(f"  [yellow]Dropped frames: {self.dropped_frames}[/yellow]")
+                console.print(
+                    f"  [yellow]Dropped frames: {self.dropped_frames}[/yellow]"
+                )
 
     # In src/meeting_transcriber/audio_handler.py, update the get_audio_chunk method:
     def get_audio_chunk(self, duration: Optional[float] = None) -> Optional[np.ndarray]:
@@ -156,16 +162,18 @@ class AudioHandler:
 
             # Extract chunk with overlap
             overlap_samples = int(samples_needed * self.config.overlap_ratio)
-            chunk = np.array(self.audio_buffer[:samples_needed], dtype=np.float32)  # Ensure float32
+            chunk = np.array(
+                self.audio_buffer[:samples_needed], dtype=np.float32
+            )  # Ensure float32
 
             # Remove processed samples but keep overlap
-            self.audio_buffer = self.audio_buffer[samples_needed - overlap_samples:]
+            self.audio_buffer = self.audio_buffer[samples_needed - overlap_samples :]
 
             return chunk
 
     def get_audio_level(self, chunk: np.ndarray) -> float:
         """Calculate RMS audio level"""
-        return float(np.sqrt(np.mean(chunk ** 2)))
+        return float(np.sqrt(np.mean(chunk**2)))
 
     def has_meaningful_audio(self, chunk: np.ndarray) -> bool:
         """Check if audio chunk contains meaningful content"""

@@ -8,7 +8,12 @@ __email__ = "your.email@example.com"
 
 from src.meeting_transcriber.transcriber import RealTimeTranscriber, TranscriptEntry
 from src.meeting_transcriber.audio_handler import AudioHandler
-from src.meeting_transcriber.config import AppConfig, AudioConfig, WhisperConfig, OutputConfig
+from src.meeting_transcriber.config import (
+    AppConfig,
+    AudioConfig,
+    WhisperConfig,
+    OutputConfig,
+)
 
 __all__ = [
     "RealTimeTranscriber",

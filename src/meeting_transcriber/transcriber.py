@@ -3,16 +3,13 @@ Core transcription functionality using OpenAI Whisper
 """
 
 import whisper
-import numpy as np
 import threading
 import queue
 import time
 from datetime import datetime
 from typing import Dict, Any, List, Optional
-from pathlib import Path
 import json
 from rich.console import Console
-from rich.live import Live
 from rich.table import Table
 from rich.panel import Panel
 
@@ -36,7 +33,7 @@ class TranscriptEntry:
             "text": self.text,
             "timestamp": self.timestamp,
             "formatted_time": self.formatted_time,
-            "audio_level": self.audio_level
+            "audio_level": self.audio_level,
         }
 
 
@@ -48,8 +45,12 @@ class RealTimeTranscriber:
         self.output_config = output_config
 
         # Load Whisper model
-        console.print(f"[yellow]Loading Whisper {whisper_config.model_size} model...[/yellow]")
-        self.model = whisper.load_model(whisper_config.model_size, device=whisper_config.device)
+        console.print(
+            f"[yellow]Loading Whisper {whisper_config.model_size} model...[/yellow]"
+        )
+        self.model = whisper.load_model(
+            whisper_config.model_size, device=whisper_config.device
+        )
         console.print("[green]✅ Model loaded successfully![/green]")
 
         # Transcription state
@@ -73,8 +74,7 @@ class RealTimeTranscriber:
 
         # Start processing threads
         self.process_thread = threading.Thread(
-            target=self._process_audio_loop,
-            args=(audio_handler,)
+            target=self._process_audio_loop, args=(audio_handler,)
         )
         self.display_thread = threading.Thread(target=self._display_transcripts)
 
@@ -105,11 +105,15 @@ class RealTimeTranscriber:
                 # Get audio chunk
                 audio_chunk = audio_handler.get_audio_chunk()
 
-                if audio_chunk is not None and audio_handler.has_meaningful_audio(audio_chunk):
+                if audio_chunk is not None and audio_handler.has_meaningful_audio(
+                    audio_chunk
+                ):
                     start_time = time.time()
                     audio_level = audio_handler.get_audio_level(audio_chunk)
 
-                    console.print(f"[dim]🔄 Processing audio chunk (level: {audio_level:.3f})...[/dim]")
+                    console.print(
+                        f"[dim]🔄 Processing audio chunk (level: {audio_level:.3f})...[/dim]"
+                    )
 
                     # Transcribe with Whisper
                     result = self.model.transcribe(
@@ -118,7 +122,7 @@ class RealTimeTranscriber:
                         task="transcribe",
                         fp16=self.whisper_config.fp16,
                         verbose=False,
-                        condition_on_previous_text=self.whisper_config.condition_on_previous_text
+                        condition_on_previous_text=self.whisper_config.condition_on_previous_text,
                     )
 
                     processing_time = time.time() - start_time
@@ -128,15 +132,15 @@ class RealTimeTranscriber:
                     text = result["text"].strip()
                     if text and len(text) > self.whisper_config.min_text_length:
                         entry = TranscriptEntry(
-                            text=text,
-                            timestamp=time.time(),
-                            audio_level=audio_level
+                            text=text, timestamp=time.time(), audio_level=audio_level
                         )
 
                         self.transcript_queue.put(entry)
                         self.session_transcript.append(entry)
 
-                        console.print(f"[dim]⚡ Processed in {processing_time:.2f}s[/dim]")
+                        console.print(
+                            f"[dim]⚡ Processed in {processing_time:.2f}s[/dim]"
+                        )
 
                 time.sleep(0.1)  # Small delay to prevent busy waiting
 
@@ -159,12 +163,15 @@ class RealTimeTranscriber:
                             f"[bold]{entry.text}[/bold]",
                             title=f"{level_indicator} {entry.formatted_time}",
                             title_align="left",
-                            border_style="blue"
+                            border_style="blue",
                         )
                     )
 
                     # Auto-save if enabled
-                    if self.output_config.auto_save and len(self.session_transcript) % 10 == 0:
+                    if (
+                        self.output_config.auto_save
+                        and len(self.session_transcript) % 10 == 0
+                    ):
                         self._auto_save()
 
                 time.sleep(0.1)
@@ -187,14 +194,16 @@ class RealTimeTranscriber:
         # Save as text file
         if self.output_config.save_txt:
             txt_path = self.output_config.output_dir / f"{filename}.txt"
-            with open(txt_path, 'w', encoding='utf-8') as f:
-                f.write(f"Meeting Transcript - {self.session_start_time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+            with open(txt_path, "w", encoding="utf-8") as f:
+                f.write(
+                    f"Meeting Transcript - {self.session_start_time.strftime('%Y-%m-%d %H:%M:%S')}\n"
+                )
                 f.write("=" * 60 + "\n\n")
 
                 for entry in self.session_transcript:
                     f.write(f"[{entry.formatted_time}] {entry.text}\n")
 
-            saved_files['txt'] = str(txt_path)
+            saved_files["txt"] = str(txt_path)
 
         # Save as JSON file
         if self.output_config.save_json:
@@ -204,16 +213,19 @@ class RealTimeTranscriber:
                 "session_end": datetime.now().isoformat(),
                 "total_entries": len(self.session_transcript),
                 "total_processing_time": self.total_processing_time,
-                "avg_processing_time": (self.total_processing_time / self.total_chunks_processed
-                                        if self.total_chunks_processed > 0 else 0),
-                "whisper_config": self.whisper_config.dict(),
-                "transcript": [entry.to_dict() for entry in self.session_transcript]
+                "avg_processing_time": (
+                    self.total_processing_time / self.total_chunks_processed
+                    if self.total_chunks_processed > 0
+                    else 0
+                ),
+                "whisper_config": self.whisper_config.model_dump(),
+                "transcript": [entry.to_dict() for entry in self.session_transcript],
             }
 
-            with open(json_path, 'w', encoding='utf-8') as f:
+            with open(json_path, "w", encoding="utf-8") as f:
                 json.dump(transcript_data, f, indent=2, ensure_ascii=False)
 
-            saved_files['json'] = str(json_path)
+            saved_files["json"] = str(json_path)
 
         # Display save confirmation
         console.print("\n[green]💾 Transcript saved:[/green]")
@@ -238,8 +250,11 @@ class RealTimeTranscriber:
             return
 
         duration = (datetime.now() - self.session_start_time).total_seconds()
-        avg_processing_time = (self.total_processing_time / self.total_chunks_processed
-                               if self.total_chunks_processed > 0 else 0)
+        avg_processing_time = (
+            self.total_processing_time / self.total_chunks_processed
+            if self.total_chunks_processed > 0
+            else 0
+        )
 
         table = Table(title="📊 Session Statistics")
         table.add_column("Metric", style="cyan")
@@ -261,5 +276,8 @@ class RealTimeTranscriber:
     def search_transcript(self, query: str) -> List[TranscriptEntry]:
         """Search for text in the transcript"""
         query_lower = query.lower()
-        return [entry for entry in self.session_transcript
-                if query_lower in entry.text.lower()]
+        return [
+            entry
+            for entry in self.session_transcript
+            if query_lower in entry.text.lower()
+        ]

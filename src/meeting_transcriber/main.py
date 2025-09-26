@@ -2,6 +2,8 @@
 Main CLI interface for the meeting transcriber
 """
 
+from pathlib import Path
+
 import click
 import time
 from typing import Optional
@@ -10,7 +12,7 @@ from rich.prompt import Prompt, Confirm
 from rich.panel import Panel
 from rich.text import Text
 
-from .config import AppConfig, default_config
+from .config import AppConfig
 from .audio_handler import AudioHandler
 from .transcriber import RealTimeTranscriber
 
@@ -18,33 +20,42 @@ console = Console()
 
 
 @click.group()
-@click.option('--debug', is_flag=True, help='Enable debug mode')
-@click.option('--config-file', type=click.Path(), help='Path to config file')
+@click.option("--debug", is_flag=True, help="Enable debug mode")
+@click.option("--config-file", type=click.Path(exists=True), help="Path to config file")
 @click.pass_context
 def cli(ctx, debug: bool, config_file: Optional[str]):
     """Real-time meeting transcription service optimized for M4 Max MacBook"""
     ctx.ensure_object(dict)
 
-    # Load configuration
-    config = default_config
+    # Load configuration with proper precedence
+    config_path = Path(config_file) if config_file else None
+    config = AppConfig.load_config(config_path)
+
     if debug:
         config.debug = True
 
-    ctx.obj['config'] = config
+    ctx.obj["config"] = config
 
     if debug:
         console.print("[yellow]Debug mode enabled[/yellow]")
 
 
 @cli.command()
-@click.option('--model', type=click.Choice(['tiny', 'base', 'small', 'medium', 'large']),
-              help='Whisper model size')
-@click.option('--device', type=str, help='Audio device index')
-@click.option('--output-dir', type=click.Path(), help='Output directory for transcripts')
+@click.option(
+    "--model",
+    type=click.Choice(["tiny", "base", "small", "medium", "large"]),
+    help="Whisper model size",
+)
+@click.option("--device", type=str, help="Audio device index")
+@click.option(
+    "--output-dir", type=click.Path(), help="Output directory for transcripts"
+)
 @click.pass_context
-def transcribe(ctx, model: Optional[str], device: Optional[str], output_dir: Optional[str]):
+def transcribe(
+    ctx, model: Optional[str], device: Optional[str], output_dir: Optional[str]
+):
     """Start real-time transcription"""
-    config: AppConfig = ctx.obj['config']
+    config: AppConfig = ctx.obj["config"]
 
     # Override config with command line options
     if model:
@@ -54,7 +65,9 @@ def transcribe(ctx, model: Optional[str], device: Optional[str], output_dir: Opt
 
     # Display welcome message
     welcome_text = Text()
-    welcome_text.append("🎙️  Real-Time Meeting Transcription Service\n", style="bold blue")
+    welcome_text.append(
+        "🎙️  Real-Time Meeting Transcription Service\n", style="bold blue"
+    )
     welcome_text.append("Optimized for M4 Max - Local Processing Only\n", style="blue")
     welcome_text.append(f"Using Whisper {config.whisper.model_size} model", style="dim")
 
@@ -79,8 +92,7 @@ def transcribe(ctx, model: Optional[str], device: Optional[str], output_dir: Opt
         devices = audio_handler.get_available_devices()
         if len(devices) > 1:
             device_choice = Prompt.ask(
-                "\nSelect audio device (or press Enter for default)",
-                default="0"
+                "\nSelect audio device (or press Enter for default)", default="0"
             )
             try:
                 device_index = int(device_choice)
@@ -95,7 +107,9 @@ def transcribe(ctx, model: Optional[str], device: Optional[str], output_dir: Opt
         transcriber.start_processing(audio_handler)
 
         console.print("\n[green]🎤 Recording started! Press Ctrl+C to stop...[/green]")
-        console.print("[dim]Speak clearly into your microphone. Transcripts will appear below.[/dim]")
+        console.print(
+            "[dim]Speak clearly into your microphone. Transcripts will appear below.[/dim]"
+        )
         console.print("=" * 60)
 
         # Keep running until interrupted
@@ -113,8 +127,7 @@ def transcribe(ctx, model: Optional[str], device: Optional[str], output_dir: Opt
         if transcriber.session_transcript:
             if Confirm.ask("\nSave transcript?"):
                 filename = Prompt.ask(
-                    "Enter filename (or press Enter for default)",
-                    default=""
+                    "Enter filename (or press Enter for default)", default=""
                 )
                 transcriber.save_transcript(filename if filename else None)
         else:
@@ -124,9 +137,9 @@ def transcribe(ctx, model: Optional[str], device: Optional[str], output_dir: Opt
 
     except Exception as e:
         console.print(f"[red]❌ Error: {e}[/red]")
-        if 'audio_handler' in locals():
+        if "audio_handler" in locals():
             audio_handler.stop_recording()
-        if 'transcriber' in locals():
+        if "transcriber" in locals():
             transcriber.stop_processing()
 
 
@@ -134,18 +147,21 @@ def transcribe(ctx, model: Optional[str], device: Optional[str], output_dir: Opt
 @click.pass_context
 def devices(ctx):
     """List available audio input devices"""
-    config: AppConfig = ctx.obj['config']
+    config: AppConfig = ctx.obj["config"]
     audio_handler = AudioHandler(config.audio)
     audio_handler.display_available_devices()
 
 
 @cli.command()
-@click.option('--model', type=click.Choice(['tiny', 'base', 'small', 'medium', 'large']),
-              help='Test specific model')
+@click.option(
+    "--model",
+    type=click.Choice(["tiny", "base", "small", "medium", "large"]),
+    help="Test specific model",
+)
 @click.pass_context
 def test(ctx, model: Optional[str]):
     """Test the transcription setup"""
-    config: AppConfig = ctx.obj['config']
+    config: AppConfig = ctx.obj["config"]
 
     if model:
         config.whisper.model_size = model
@@ -155,7 +171,7 @@ def test(ctx, model: Optional[str]):
     try:
         # Test Whisper model loading
         console.print(f"Loading Whisper {config.whisper.model_size} model...")
-        transcriber = RealTimeTranscriber(config.whisper, config.output)
+        RealTimeTranscriber(config.whisper, config.output)
         console.print("[green]✅ Whisper model loaded successfully![/green]")
 
         # Test audio devices
@@ -163,7 +179,9 @@ def test(ctx, model: Optional[str]):
         devices = audio_handler.get_available_devices()
 
         if devices:
-            console.print(f"[green]✅ Found {len(devices)} audio input device(s)[/green]")
+            console.print(
+                f"[green]✅ Found {len(devices)} audio input device(s)[/green]"
+            )
             audio_handler.display_available_devices()
         else:
             console.print("[red]❌ No audio input devices found![/red]")
@@ -171,7 +189,9 @@ def test(ctx, model: Optional[str]):
 
         # Test output directory
         config.output.output_dir.mkdir(parents=True, exist_ok=True)
-        console.print(f"[green]✅ Output directory ready: {config.output.output_dir}[/green]")
+        console.print(
+            f"[green]✅ Output directory ready: {config.output.output_dir}[/green]"
+        )
 
         console.print("\n[green]🎉 All tests passed! Ready to transcribe.[/green]")
         console.print("[dim]Run 'meeting-transcriber transcribe' to start[/dim]")
@@ -184,7 +204,7 @@ def test(ctx, model: Optional[str]):
 @click.pass_context
 def config_info(ctx):
     """Show current configuration"""
-    config: AppConfig = ctx.obj['config']
+    config: AppConfig = ctx.obj["config"]
 
     console.print("[bold blue]Current Configuration:[/bold blue]")
 

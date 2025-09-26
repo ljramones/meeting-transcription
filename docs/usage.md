@@ -171,7 +171,75 @@ gmake help
 gmake whereis        # Show current configuration
 ```
 
-## Interactive Usage
+## Web Interface
+
+The Meeting Transcriber includes a modern web interface for browser-based transcription with real-time streaming.
+
+### Setup Web Interface
+
+```bash
+# Install web dependencies
+gmake web-install
+
+# Start web server
+gmake web-dev
+```
+
+### Access Web Interface
+
+Open your browser to: http://localhost:8000
+
+### Web Interface Features
+
+**Real-time Transcription:**
+- WebSocket connection for live streaming
+- Real-time transcript display with timestamps
+- Audio level indicators (🔊/🔉)
+- Auto-scrolling transcript view
+
+**Interactive Controls:**
+- Connect/disconnect to transcription service
+- Start/stop recording with visual feedback
+- Save transcripts to files
+- Model selection (tiny to large)
+- Audio device selection
+
+**Professional UI:**
+- Clean, responsive design
+- Status indicators with color coding
+- Configuration panel
+- Session management
+
+### Web Interface Usage
+
+1. **Start the web server:** `gmake web-dev`
+2. **Open browser:** http://localhost:8000
+3. **Click "Connect"** to establish WebSocket connection
+4. **Select model and audio device** from dropdown menus
+5. **Click "Start Recording"** to begin transcription
+6. **Watch real-time transcripts** appear with timestamps
+7. **Click "Stop Recording"** when finished
+8. **Click "Save Transcript"** to save files to disk
+
+### Web vs CLI Comparison
+
+| Feature | CLI | Web Interface |
+|---------|-----|---------------|
+| Real-time transcription | ✅ | ✅ |
+| Device selection | Interactive prompt | Dropdown menu |
+| Model selection | Command line option | Dropdown menu |
+| Live transcript display | Terminal output | Browser interface |
+| Save functionality | Automatic prompt | Click button |
+| Multiple sessions | New process | Refresh page |
+| Remote access | SSH/terminal | Any browser |
+
+### Web Interface Targets
+
+```bash
+gmake web-install    # Install FastAPI and uvicorn
+gmake web-dev        # Start development server with reload
+gmake web            # Start production server
+```
 
 ### Device Selection
 
